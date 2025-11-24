@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>React Практикум: 3 задания</title>
+    <style>
+      :root { --bg:#0b1020; --card:#111831; --text:#e9ecf1; --muted:#98a2b3; --accent:#3b82f6; --ok:#22c55e; --danger:#ef4444; }
+      *{box-sizing:border-box}
+      body{margin:0; font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji"; background:var(--bg); color:var(--text)}
+      .container{max-width:1100px; margin:40px auto; padding:0 20px}
+      .title{font-size:28px; font-weight:800; letter-spacing:.3px; margin-bottom:18px}
+      .grid{display:grid; gap:20px; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr))}
+      .card{background:var(--card); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:20px; box-shadow:0 8px 24px rgba(0,0,0,.25)}
+      .card h2{margin:0 0 10px; font-size:20px}
+      .row{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+      .btn{appearance:none; border:1px solid rgba(255,255,255,.12); background:#1b2342; color:var(--text); padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:600}
+      .btn:disabled{opacity:.5; cursor:not-allowed}
+      .btn.primary{background:var(--accent); border-color:transparent}
+      .btn.danger{background:#2a2135; border-color:#3b2a44; color:#ffd7e1}
+      input, select{background:#0f1530; border:1px solid rgba(255,255,255,.12); color:var(--text); padding:10px 12px; border-radius:10px; outline:none; width:100%}
+      ul{list-style:none; padding:0; margin:0}
+      li{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px dashed rgba(255,255,255,.08)}
+      .muted{color:var(--muted)}
+      progress{width:100%; height:14px}
+      .counter{font-size:48px; font-weight:900}
+      .badge{display:inline-block; padding:4px 8px; border-radius:20px; background:#13325a; color:#a8d2ff; font-weight:700}
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+      const { useState, useEffect, useMemo, useRef } = React;
+
+      /* ================= ZADANIE 1 ================= */
+      function Task1(){
+
+        const[count, setCount] = useState(0);
+
+        return (
+          <div className="card"> 
+            <p> Счётчик: {count} </p>
+
+            {count % 10 === 0 && count > 0 && <p>Молодец!</p>}
+
+            <button onClick={() => setCount(count + 1)}>
+              +1
+            </button>
+
+            <button
+                    onClick={() => setCount(count - 1)}
+                    disabled={count===0}
+
+            >
+              -1
+            </button>
+
+            <button onClick={() => setCount(0)}>
+              Reset
+            </button>
+
+          </div>
+        );
+
+      }
+
+      /* ================= ZADANIE 2 ================= */
+      function Task2(){
+
+        const [todos, setTodos] = useState([]);
+        const [inputText, setInputText] = useState('');
+        const [filter, setFilter] = useState('all');
+
+        useEffect(() => {
+          const savedTodos = localStorage.getItem('todos');
+          if (savedTodos) {
+            setTodos(JSON.parse(savedTodos));
+          }
+        }, []);
+
+        useEffect(() => {
+          localStorage.setItem('todos', JSON.stringify(todos));
+        }, [todos]);
+
+        const addTodo = (text) => {
+          if (text.trim()) {
+            setTodos([...todos, {id: Date.now(), text: text.trim(), completed: false}]);
+            setInputText('');
+          }
+        };
+
+        const removeTodo = (id) => {
+          setTodos(todos.filter(todo => todo.id !== id));
+        };
+
+        const toggleTodo = (id) => {
+          setTodos(todos.map(todo => 
+            todo.id === id ? {...todo, completed: !todo.completed} : todo
+          ));
+        };
+
+        const handleKeyPress = (e) => {
+          if (e.key === 'Enter') {
+            addTodo(inputText);
+          }
+        };
+
+        const filteredTodos = todos.filter(todo => {
+          if (filter==='active') return !todo.completed;
+          if (filter==='completed') return todo.completed;
+          return true;
+        });
+
+        const totalTodos = todos.length;
+        const completedTodos = todos.filter(todo => todo.completed).length;
+
+        return (
+          <div className="card">
+          <div>
+            <input
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder="Новая задача"
+            />
+
+            <button onClick={() => addTodo(inputText)}>
+              Добавить
+            </button>
+          </div>
+
+          <div>
+            <button onClick={() => setFilter('all')}>Все</button>
+            <button onClick={() => setFilter('active')}>Активные</button>
+            <button onClick={() => setFilter('completed')}>Выполненные</button>
+          </div>
+
+          <p> Всего: {totalTodos} | Выполнено: {completedTodos}</p>
+
+          <ul>
+            {filteredTodos.map(todo => 
+              (<li key = {todo.id}>
+                <input
+                  type="checkbox"
+                  checked={todo.completed}
+                  onChange={() => toggleTodo(todo.id)}
+                />
+                <span style = {{
+                  textDecoration: todo.completed ? 'line-through' : 'none'
+                }}>
+                  {todo.text}
+                </span>
+                <button onClick={() => removeTodo(todo.id)}>
+                  Удалить
+                </button>
+              </li>
+            ))}
+          </ul>
+          </div>
+        );
+      }
+   
+      /* ================= ZADANIE 3 ================= */
+      const QUESTIONS = [
+        { q: 'Какой хук используют для локального состояния?', options: ['useList', 'useState', 'useReducerize', 'useContextOnly'], answer: 1 },
+        { q: 'Какой проп обязателен для элементов списка?', options: ['className', 'style', 'key', 'id'], answer: 2 },
+        { q: 'Где верно навешивать обработчик клика?', options: ['onclick', 'onClick', 'handleClick()', 'whenClick'], answer: 1 },
+        { q: 'Какой хук подходит для синхронизации с localStorage?', options: ['useId', 'useEffect', 'useMemo', 'useTransition'], answer: 1 },
+        { q: 'Как чаще всего рендерят список?', options: ['map()', 'forEach()', 'reduce()', 'filter()'], answer: 0 },
+      ];
+
+      function Task3(){
+
+         const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+         const [selectedAnswer, setSelectedAnswer] = useState(null);
+         const [score, setScore] = useState(0);
+         const [quizCompleted, setQuizCompleted] = useState(false);
+
+         const handleAnswerSelect = (optionIndex) => {
+          setSelectedAnswer(optionIndex);
+         };
+
+         const handleNextQuestion = () => {
+          if (selectedAnswer === QUESTIONS[currentQuestionIndex].answer) {
+            setScore(score + 1);
+          }
+
+          if (currentQuestionIndex < QUESTIONS.length - 1) {
+            setCurrentQuestionIndex(currentQuestionIndex + 1);
+            setSelectedAnswer(null);
+          } else {
+            setQuizCompleted(true);
+          }
+         };
+
+         const handleRestartQuiz = () => {
+          setCurrentQuestionIndex(0);
+          setSelectedAnswer(null);
+          setScore(0);
+          setQuizCompleted(false);
+         };
+
+         if (quizCompleted) {
+          return (
+           <div className="card">
+            <h2>Квиз завершен!</h2>
+            <p>Ваш результат: {score} из {QUESTIONS.length}</p>
+            <button 
+             onClick={handleRestartQuiz}
+            >
+              Сыграть ещё раз
+            </button>
+           </div>
+          );
+        }
+
+        const currentQuestion = QUESTIONS[currentQuestionIndex];
+
+        return (
+        <div className="card">
+            <div>
+                <p>Вопрос {currentQuestionIndex + 1} / {QUESTIONS.length}</p>
+            </div>
+
+            <h2>{currentQuestion.q}</h2>
+
+            <div>
+                {currentQuestion.options.map((option, index) => (
+                    <div key={index}>
+                        <label>
+                            <input
+                                type="radio"
+                                name="quiz-answer"
+                                checked={selectedAnswer === index}
+                                onChange={() => handleAnswerSelect(index)}
+                            />
+                            {option}
+                        </label>
+                    </div>
+                ))}
+            </div>
+
+            <button
+                onClick={handleNextQuestion}
+                disabled={selectedAnswer === null}
+            >
+                {currentQuestionIndex === QUESTIONS.length - 1 ? 'Завершить' : 'Далее'}
+            </button>
+        </div>
+        );
+      }
+
+      function App(){
+        return (
+          <div className="container">
+            <div className="title">React.js Практикум: 3 задания (всё в браузере)</div>
+            <div className="grid">
+              <Task1 />
+              <Task2 />
+              <Task3 />
+            </div>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App/>);
+    </script>
+  </body>
+</html>
